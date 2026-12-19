@@ -85,7 +85,7 @@ private theorem Slab.offset_cov (hs : Slab μ n p F) (hμ : IsReflectionPositive
   rfl
 
 /-- An upper bound on the sum of positive lags controls the average directly. -/
-private theorem var_avg_signed (hμ : IsReflectionPositiveState μ)
+theorem var_avg_signed (hμ : IsReflectionPositiveState μ)
     (a : Site) (hF : MemLp F 2 μ) {K : ℝ}
     (hlag : ∀ m, 2 * (∑ i ∈ range m, covariance F (shift ((i+1) • a) F) μ) +
       variance F μ ≤ K) {N : ℕ} (hN : 0 < N) :
