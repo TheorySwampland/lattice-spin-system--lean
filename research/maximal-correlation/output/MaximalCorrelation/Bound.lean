@@ -1,6 +1,6 @@
 module
 
-public import MaximalCorrelation.QuadraticScale
+public import MaximalCorrelation.LongScale
 
 /-!
 # Maximal correlation between arbitrary blocks in the cubic lattice
@@ -27,6 +27,6 @@ theorem maximal_correlation_bound :
           IsLocalL2 μ (Metric.closedBall y s) H →
           |covariance F H μ| ≤ C * Real.sqrt ((1 + (r : ℝ)) * (1 + (s : ℝ))) / dist x y *
             Real.sqrt (variance F μ * variance H μ) := by
-  exact ⟨7680, by norm_num, two_block_of_equal_radius (by norm_num) improved_equal_radius⟩
+  exact ⟨876, by norm_num, two_block_of_equal_radius (by norm_num) long_equal_radius⟩
 
 end QFTInfra.LatticeMaximalCorrelation
