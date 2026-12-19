@@ -62,12 +62,12 @@ theorem Slab.tangent {n : Normal} (h : Slab μ n p F)
     intro i hi
     exact (hF.shift_image hμ _).mono (Set.subset_biUnion_of_mem (u := B) hi)
 
-private theorem diagonal_step_height {i j : Fin 3} (h : i ≠ j) {ε : ℤ}
+theorem diagonal_step_height {i j : Fin 3} (h : i ≠ j) {ε : ℤ}
     (he : ε = 1 ∨ ε = -1) (hL : L = 2 * p) :
     |(Normal.diag i j h ε he).ht (L • (Normal.axis j).v)| = 2 * (p : ℤ) := by
   rcases he with rfl | rfl <;> simp [h, hL]
 
-private theorem diagonal_split_axis {i j : Fin 3} (h : i ≠ j) (hL : L = 2 * p) :
+theorem diagonal_split_axis {i j : Fin 3} (h : i ≠ j) (hL : L = 2 * p) :
     L • (Normal.axis i).v =
       p • (Normal.diag i j h 1 (.inl rfl)).v +
       p • (Normal.diag i j h (-1) (.inr rfl)).v := by
@@ -75,7 +75,7 @@ private theorem diagonal_split_axis {i j : Fin 3} (h : i ≠ j) (hL : L = 2 * p)
     one_smul, neg_one_smul, smul_add, smul_add, smul_neg]
   abel
 
-private theorem diagonal_split_plus {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k)
+theorem diagonal_split_plus {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k)
     (hjk : j ≠ k) (p : ℕ) :
     p • (Normal.diag i j hij 1 (.inl rfl)).v =
       p • (Normal.diag i k hik 1 (.inl rfl)).v +
@@ -83,7 +83,7 @@ private theorem diagonal_split_plus {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠
   simp only [Normal.diag_v_axis, one_smul, neg_one_smul, smul_add, smul_neg]
   abel
 
-private theorem diagonal_split_minus {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k)
+theorem diagonal_split_minus {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k)
     (hjk : j ≠ k) (p : ℕ) :
     p • (Normal.diag i j hij (-1) (.inr rfl)).v =
       p • (Normal.diag i k hik 1 (.inl rfl)).v +
