@@ -46,12 +46,12 @@ private theorem axis_step_grid (hμ : IsReflectionPositiveState μ)
   rwa [← show L = 2*p by unfold p; omega] at he
 
 private theorem longBox_grow (hμ : IsReflectionPositiveState μ)
-    (hL : L = 4 * (r+1)) (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
+    (hL : L = 4 * (r+1)) (hF : IsLocalL2 μ (Metric.closedBall 0 r) F) (hsym : FaceInvariant F)
     {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (hT : 0 < T) {M : ℕ} (hN : 0 < N) (hnm : N ≤ M) :
     variance (longBox L T N i j k F) μ - variance (longBox L T M i j k F) μ ≤
-      ((M : ℝ) / N - (N : ℝ) / M) * (56 * variance F μ / (T : ℝ)) := by
-  have h := axis_variance_growth hμ hF.memLp (sharp_transverse_224 hμ hL hF)
+      ((M : ℝ) / N - (N : ℝ) / M) * (16 * variance F μ / (T : ℝ)) := by
+  have h := axis_variance_growth hμ hF.memLp (scalar_transverse hμ hL hF hsym)
     (axis_step_grid hμ hL hF)
   have h₁ := h j i k hij.symm hjk hik T N N M hT hN hN hnm
   have h₂ := h k i j hik.symm hjk.symm hij T M N M hT (hN.trans_le hnm) hN hnm
@@ -73,17 +73,17 @@ private theorem ratio_bound {x y : ℝ} (hx : 0 < x) (hxy : 4*x ≤ 3*y) (hyx : 
   linarith only [mul_nonneg (sub_nonneg.mpr hxy) (sub_nonneg.mpr hyx)]
 
 private theorem longBox_double (hμ : IsReflectionPositiveState μ)
-    (hL : L = 4 * (r+1)) (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
+    (hL : L = 4 * (r+1)) (hF : IsLocalL2 μ (Metric.closedBall 0 r) F) (hsym : FaceInvariant F)
     {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    (hT : 0 < T) (hN : 20 ≤ N) :
+    (hT : 0 < T) (hN : 6 ≤ N) :
     variance (longBox L T N i j k F) μ - variance (longBox L T (2*N) i j k F) μ ≤
-      17 / 12 * (56 * variance F μ / (T : ℝ)) := by
+      17 / 12 * (16 * variance F μ / (T : ℝ)) := by
   let M := 3*N/2
   have h₁ : 4*N ≤ 3*M := by unfold M; omega
   have h₂ : 2*M ≤ 3*N := by unfold M; omega
-  have h := add_le_add (longBox_grow hμ hL hF hij hik hjk hT
+  have h := add_le_add (longBox_grow hμ hL hF hsym hij hik hjk hT
     (show 0 < N by omega) (show N ≤ M by omega))
-    (longBox_grow hμ hL hF hij hik hjk hT
+    (longBox_grow hμ hL hF hsym hij hik hjk hT
       (show 0 < M by omega) (show M ≤ 2*N by omega))
   rw [sub_add_sub_cancel, ← add_mul, Nat.cast_mul, Nat.cast_ofNat] at h
   exact h.trans (mul_le_mul_of_nonneg_right
@@ -93,25 +93,25 @@ private theorem longBox_double (hμ : IsReflectionPositiveState μ)
 
 /-- Transverse side length `N` and normal side length `32N`. -/
 theorem longBox_variance (hμ : IsReflectionPositiveState μ)
-    (hL : L = 4 * (r+1)) (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
-    {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (hN : 20 ≤ N)
+    (hL : L = 4 * (r+1)) (hF : IsLocalL2 μ (Metric.closedBall 0 r) F) (hsym : FaceInvariant F)
+    {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) (hN : 6 ≤ N)
     (he : longBox L (32*N) (32*N) i j k F = cube L (32*N) F) :
     variance (longBox L (32*N) N i j k F) μ ≤
-      883 / 50 / (N : ℝ) * variance F μ := by
+      101 / 20 / (N : ℝ) * variance F μ := by
   let T := 32*N
   have hT : 100 ≤ T := by unfold T; omega
   have h := cube_variance_continuous hμ hF.memLp
     (cube_tendsto hμ (site_closedBall_finite _ _) hF (by omega))
-    (sharp_transverse_224 hμ hL hF) (axis_step_grid hμ hL hF) (by norm_num) hT
-  have step (m : ℕ) (hm : 20 ≤ m) :=
-    longBox_double hμ hL hF hij hik hjk (show 0 < T by omega) hm
+    (scalar_transverse hμ hL hF hsym) (axis_step_grid hμ hL hF) (by norm_num) hT
+  have step (m : ℕ) (hm : 6 ≤ m) :=
+    longBox_double hμ hL hF hsym hij hik hjk (show 0 < T by omega) hm
   let W (m : ℕ) := variance (longBox L T m i j k F) μ
   have hs (m : ℕ) :
-      W N - W (2^m * N) ≤ (m : ℝ) * (17/12 * (56 * variance F μ / (T : ℝ))) := by
+      W N - W (2^m * N) ≤ (m : ℝ) * (17/12 * (16 * variance F μ / (T : ℝ))) := by
     induction m with
     | zero => simp
     | succ m ih =>
-      have hu : 20 ≤ 2^m * N := hN.trans (Nat.le_mul_of_pos_left N (by positivity))
+      have hu : 6 ≤ 2^m * N := hN.trans (Nat.le_mul_of_pos_left N (by positivity))
       have hh := add_le_add ih (step _ hu)
       change W N - W _ + (W (2^m*N) - W (2*(2^m*N))) ≤ _ at hh
       rw [sub_add_sub_cancel] at hh

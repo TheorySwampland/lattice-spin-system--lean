@@ -1,7 +1,7 @@
 module
 
 public import MaximalCorrelation.Dimension
-public import MaximalCorrelation.FaceLag
+public import MaximalCorrelation.ScalarLag
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -64,6 +64,50 @@ end Joint
 variable [IsProbabilityMeasure μ]
 
 /-- The two averaging lengths and the two one-dimensional constants are independent. -/
+theorem transverse_from_diagonals (hμ : IsReflectionPositiveState μ)
+    {r p L : ℕ} (hp : 2 * r ≤ p) (hL : L = 2 * p)
+    {F : Configuration S → ℝ} (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
+    (i j k : Fin 3) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
+    (M P : ℕ) {A B : ℝ} (hA : 0 ≤ A)
+    (hfirst : ∀ (n : Normal) (a : Site) (G : Configuration S → ℝ),
+      Slab μ n p G → |n.ht a| = 2 * (p : ℤ) →
+        variance (incr (p • n.v) (avg a M G)) μ ≤
+          A / (M : ℝ) * variance (incr (p • n.v) G) μ)
+    (hlast : ∀ (d : Fin 3) (hdk : d ≠ k) {ε : ℤ} (he : ε = 1 ∨ ε = -1),
+      variance (incr (p • (Normal.diag d k hdk ε he).v)
+        (avg (L • (Normal.axis k).v) P F)) μ ≤ B / (P : ℝ) * variance F μ) :
+    variance (incr (L • (Normal.axis i).v)
+      (avg (L • (Normal.axis j).v) M (avg (L • (Normal.axis k).v) P F))) μ ≤
+      (8 * A * B) / ((M : ℝ) * P) * variance F μ := by
+  let G := avg (L • (Normal.axis k).v) P F
+  have hG : MemLp G 2 μ := mem_avg hμ _ _ hF.memLp
+  have hfirst' {ε : ℤ} (he : ε = 1 ∨ ε = -1) :
+      variance (incr (p • (Normal.diag i j hij ε he).v)
+        (avg (L • (Normal.axis j).v) M G)) μ ≤
+        A / (M : ℝ) * variance (incr (p • (Normal.diag i j hij ε he).v) G) μ := by
+    have ht : (Normal.diag i j hij ε he).ht (L • (Normal.axis k).v) = 0 := by
+      simp [hik, hjk]
+    exact hfirst _ _ _ ((hF.slab _ hp).tangent hμ ht P) (diagonal_step_height hij he hL)
+  have hpair :
+      variance (incr (p • (Normal.diag i j hij 1 (.inl rfl)).v) G) μ +
+      variance (incr (p • (Normal.diag i j hij (-1) (.inr rfl)).v) G) μ ≤
+      4 * (B / (P : ℝ) * variance F μ) := by
+    have hd := add_le_add
+      (add_le_add (hlast i hik (Or.inl rfl)) (hlast i hik (Or.inr rfl)))
+      (add_le_add (hlast j hjk (Or.inl rfl)) (hlast j hjk (Or.inr rfl)))
+    simp only [Normal.diag_v_axis, one_smul, neg_one_smul, smul_add,
+      smul_sub, ← sub_eq_add_neg] at hd ⊢
+    refine (var_diagonal_pair hμ _ _ (p • (Normal.axis k).v) hG).trans (hd.trans_eq ?_)
+    ring
+  rw [diagonal_split_axis hij hL]
+  refine (var_incr_add hμ _ _ (mem_avg hμ _ _ hG)).trans ?_
+  have he := add_le_add (hfirst' (Or.inl rfl)) (hfirst' (Or.inr rfl))
+  rw [← mul_add] at he
+  refine (mul_le_mul_of_nonneg_left (he.trans (mul_le_mul_of_nonneg_left hpair
+    (by positivity))) (by norm_num : (0 : ℝ) ≤ 2)).trans_eq ?_
+  ring
+
+/-- The two averaging lengths and the two one-dimensional constants are independent. -/
 theorem transverse_of_face (hμ : IsReflectionPositiveState μ)
     {r p L : ℕ} (hp : 2 * r ≤ p) (hL : L = 2 * p)
     {F : Configuration S → ℝ} (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
@@ -102,31 +146,7 @@ theorem transverse_of_face (hμ : IsReflectionPositiveState μ)
     · rw [Normal.diag_v_axis, neg_one_smul, ← sub_eq_add_neg,
         ← neg_sub (Normal.axis k).v (Normal.axis d).v, smul_neg, var_incr_neg hμ _ hG]
       rwa [Normal.diag_v_axis, neg_one_smul, ← sub_eq_add_neg] at h
-  have hfirst' {ε : ℤ} (he : ε = 1 ∨ ε = -1) :
-      variance (incr (p • (Normal.diag i j hij ε he).v)
-        (avg (L • (Normal.axis j).v) M G)) μ ≤
-        A / (M : ℝ) * variance (incr (p • (Normal.diag i j hij ε he).v) G) μ := by
-    have ht : (Normal.diag i j hij ε he).ht (L • (Normal.axis k).v) = 0 := by
-      simp [hik, hjk]
-    exact hfirst _ _ _ ((hF.slab _ hp).tangent hμ ht P) (diagonal_step_height hij he hL)
-  have hpair :
-      variance (incr (p • (Normal.diag i j hij 1 (.inl rfl)).v) G) μ +
-      variance (incr (p • (Normal.diag i j hij (-1) (.inr rfl)).v) G) μ ≤
-      4 * (B / (P : ℝ) * variance F μ) := by
-    have hd := add_le_add
-      (add_le_add (hdiag i hik (Or.inl rfl)) (hdiag i hik (Or.inr rfl)))
-      (add_le_add (hdiag j hjk (Or.inl rfl)) (hdiag j hjk (Or.inr rfl)))
-    simp only [Normal.diag_v_axis, one_smul, neg_one_smul, smul_add,
-      smul_sub, ← sub_eq_add_neg] at hd ⊢
-    refine (var_diagonal_pair hμ _ _ (p • (Normal.axis k).v) hG).trans (hd.trans_eq ?_)
-    ring
-  rw [diagonal_split_axis hij hL]
-  refine (var_incr_add hμ _ _ (mem_avg hμ _ _ hG)).trans ?_
-  have he := add_le_add (hfirst' (Or.inl rfl)) (hfirst' (Or.inr rfl))
-  rw [← mul_add] at he
-  refine (mul_le_mul_of_nonneg_left (he.trans (mul_le_mul_of_nonneg_left hpair
-    (by positivity))) (by norm_num : (0 : ℝ) ≤ 2)).trans_eq ?_
-  ring
+  exact transverse_from_diagonals hμ hp hL hF i j k hij hik hjk M P hA hfirst hdiag
 
 /-- A uniform final estimate also suffices without using the second normal. -/
 theorem transverse_of_diagonal (hμ : IsReflectionPositiveState μ)
@@ -182,6 +202,27 @@ theorem sharp_transverse_224 (hμ : IsReflectionPositiveState μ)
     (A := 4) (B := 7) (by norm_num)
     (fun _ _ _ hs ha => hs.tight_oblique_gradient hμ ha hM)
     (fun _ _ _ hs ht ha hm => hs.grid_gradient hμ ht ha hm hP)).trans_eq ?_
+  norm_num
+
+/-- The last lag estimate costs only two after the reflection projections. -/
+theorem scalar_transverse (hμ : IsReflectionPositiveState μ)
+    {r L : ℕ} (hL : L = 4 * (r + 1))
+    {F : Configuration S → ℝ} (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
+    (hsym : FaceInvariant F) (i j k : Fin 3) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
+    (M P : ℕ) (hM : 0 < M) (hP : 0 < P) :
+    variance (incr (L • (Normal.axis i).v)
+      (avg (L • (Normal.axis j).v) M (avg (L • (Normal.axis k).v) P F))) μ ≤
+      64 / ((M : ℝ) * P) * variance F μ := by
+  let p := 2 * (r + 1)
+  have hp : 2 * r ≤ p := by unfold p; omega
+  have hLp : L = 2 * p := by unfold p; omega
+  refine (transverse_from_diagonals hμ hp hLp hF i j k hij hik hjk M P
+    (A := 4) (B := 2) (by norm_num)
+    (fun _ _ _ hs ha => hs.tight_oblique_gradient hμ ha hM)
+    (by
+      intro d hdk ε he
+      rw [hLp]
+      exact specialized_axis_face hμ hF hsym p hp d k hdk he P hP)).trans_eq ?_
   norm_num
 
 end QFTInfra.LatticeMaximalCorrelation
