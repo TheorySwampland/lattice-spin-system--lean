@@ -44,15 +44,15 @@ def axisStep (L : ℕ) (i : Fin 3) : Site := L • (Normal.axis i).v
 
 omit [MeasurableSpace S] in
 theorem cube_ordered (L N : ℕ) (F : Configuration S → ℝ) (i : Fin 3) :
-    ∃ j k : Fin 3, i ≠ j ∧ i ≠ k ∧
+    ∃ j k : Fin 3, i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
       avg (axisStep L i) N (avg (axisStep L j) N (avg (axisStep L k) N F)) =
         cube L N F := by
   fin_cases i
-  · exact ⟨1, 2, by decide, by decide, rfl⟩
-  · refine ⟨0, 2, by decide, by decide, ?_⟩
+  · exact ⟨1, 2, by decide, by decide, by decide, rfl⟩
+  · refine ⟨0, 2, by decide, by decide, by decide, ?_⟩
     rw [avg_comm]
     rfl
-  · refine ⟨0, 1, by decide, by decide, ?_⟩
+  · refine ⟨0, 1, by decide, by decide, by decide, ?_⟩
     rw [avg_comm, avg_comm _ _ N N F]
     rfl
 
@@ -65,7 +65,7 @@ theorem plane_to_cube (hμ : IsReflectionPositiveState μ)
       (Normal.axis i).reflectedCov μ d (incr (t • axisStep L j) F) ≤ (t : ℝ)^2 * K) :
     (Normal.axis i).reflectedCov μ d F ≤
       variance (cube L N F) μ + ((N : ℝ)^2 - 1) / 6 * K := by
-  obtain ⟨j, k, hij, hik, hc⟩ := cube_ordered L N F i
+  obtain ⟨j, k, hij, hik, _, hc⟩ := cube_ordered L N F i
   have hj : (Normal.axis i).ht (axisStep L j) = 0 := by simp [axisStep, hij]
   have hk : (Normal.axis i).ht (axisStep L k) = 0 := by simp [axisStep, hik]
   have hs := hF.slab (Normal.axis i) (le_refl (2*r))
