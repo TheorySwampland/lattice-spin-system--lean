@@ -20,7 +20,7 @@ namespace QFTInfra.LatticeMaximalCorrelation.Normal
 
 open MeasureTheory ProbabilityTheory Finset
 
-private def dropSeq (f : ℕ → ℝ) (i : ℕ) : ℝ := f i - f (i + 1)
+def dropSeq (f : ℕ → ℝ) (i : ℕ) : ℝ := f i - f (i + 1)
 
 private theorem sum_dropSeq (f : ℕ → ℝ) (j t : ℕ) :
     (∑ i ∈ range t, dropSeq f (j + i)) = f j - f (j + t) := by
@@ -37,7 +37,7 @@ private theorem sum_dropSeq_twice (f : ℕ → ℝ) (j t : ℕ) :
   rw [sum_dropSeq f, show j + t + t = j + 2 * t by omega]
   ring
 
-private theorem seq_midpoint {f : ℕ → ℝ} (hc : Antitone (dropSeq f))
+theorem seq_midpoint {f : ℕ → ℝ} (hc : Antitone (dropSeq f))
     {i l j : ℕ} (h : i + l = 2 * j) : 2 * f j ≤ f i + f l := by
   have aux (a b : ℕ) (hle : a ≤ j) (hs : a + b = 2 * j) : 2 * f j ≤ f a + f b := by
     have ht : (∑ m ∈ range (j - a), dropSeq f (j + m)) ≤
@@ -119,7 +119,7 @@ variable (n : Normal) {S : Type} [MeasurableSpace S] {μ : Measure (Configuratio
 
 /-- The curvature sequence is the diagonal pairing of the observable increment.
 Both monotonicity and convexity can therefore be applied a second time. -/
-private theorem pair_drop_properties (hμ : IsReflectionPositiveState μ) (hA : A.Finite)
+theorem pair_drop_properties (hμ : IsReflectionPositiveState μ) (hA : A.Finite)
     (hAs : A ⊆ {x | k ≤ n.ht x}) (hF : IsLocalL2 μ A F) :
     Antitone (dropSeq (dropSeq (n.pair μ k F F))) ∧
     Antitone (dropSeq (dropSeq (dropSeq (n.pair μ k F F)))) := by
