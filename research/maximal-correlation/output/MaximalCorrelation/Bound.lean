@@ -15,6 +15,18 @@ namespace QFTInfra.LatticeMaximalCorrelation
 
 open MeasureTheory ProbabilityTheory
 
+/-- The explicit uniform estimate, available without unpacking an existential. -/
+theorem maximal_correlation_bound_explicit :
+  ∀ (S : Type) [MeasurableSpace S] (μ : Measure (Configuration S)) [IsProbabilityMeasure μ],
+    IsReflectionPositiveState μ →
+    ∀ (x y : Site) (r s : ℕ), 4 * (1 + (max r s : ℝ)) ≤ dist x y →
+    ∀ F H : Configuration S → ℝ,
+      IsLocalL2 μ (Metric.closedBall x r) F →
+      IsLocalL2 μ (Metric.closedBall y s) H →
+      |covariance F H μ| ≤ 300 * Real.sqrt ((1 + (r : ℝ)) * (1 + (s : ℝ))) / dist x y *
+        Real.sqrt (variance F μ * variance H μ) :=
+  two_block_of_equal_radius (by norm_num) long_equal_radius
+
 /-- One absolute bound for every pair of real square-integrable local observables
 on separated cubes, uniform in the one-site space, the law and both radii. -/
 theorem maximal_correlation_bound :
@@ -27,6 +39,6 @@ theorem maximal_correlation_bound :
           IsLocalL2 μ (Metric.closedBall y s) H →
           |covariance F H μ| ≤ C * Real.sqrt ((1 + (r : ℝ)) * (1 + (s : ℝ))) / dist x y *
             Real.sqrt (variance F μ * variance H μ) := by
-  exact ⟨876, by norm_num, two_block_of_equal_radius (by norm_num) long_equal_radius⟩
+  exact ⟨300, by norm_num, maximal_correlation_bound_explicit⟩
 
 end QFTInfra.LatticeMaximalCorrelation

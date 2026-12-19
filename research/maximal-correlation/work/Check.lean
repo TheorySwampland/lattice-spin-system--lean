@@ -20,6 +20,7 @@ example :
             Real.sqrt (variance F μ * variance H μ) :=
   maximal_correlation_bound
 
+#print axioms QFTInfra.LatticeMaximalCorrelation.maximal_correlation_bound_explicit
 #print axioms QFTInfra.LatticeMaximalCorrelation.maximal_correlation_bound
 
 run_cmd do

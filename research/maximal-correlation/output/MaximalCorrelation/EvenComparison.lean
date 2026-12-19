@@ -3,6 +3,7 @@ module
 public import MaximalCorrelation.ParityBound
 public import MaximalCorrelation.OddBound
 public import MaximalCorrelation.MirrorComparison
+public import MaximalCorrelation.ScalarReduction
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -28,11 +29,11 @@ variable {S : Type} [MeasurableSpace S] {μ : Measure (Configuration S)}
 theorem even_comparison (hμ : IsReflectionPositiveState μ) (hm : 0 ≤ M)
     (hb : 2*r ≤ b) (hd : 6*b ≤ d) (hM : AtDistance μ r b M)
     (hF : IsLocalL2 μ (Metric.closedBall 0 r) F) (i : Fin 3)
-    (he : (Normal.axis i).reflect 0 F = F)
-    (hL : L = 4*(r+1)) (hN : 20 ≤ N) (hl : L * N ≤ 2*b)
+    (he : (Normal.axis i).reflect 0 F = F) (hsym : FaceInvariant F)
+    (hL : L = 4*(r+1)) (hN : 6 ≤ N) (hl : L * N ≤ 2*b)
     (hgap : L * (32*N + 1) ≤ 3*d) :
     (Normal.axis i).reflectedCov μ d F ≤
-      (883/50 / (N : ℝ) + ((N : ℝ)^2 - 1) / 6 * ((L : ℝ)^2 * (29/100 / (b : ℝ)^2 * M))) *
+      (101/20 / (N : ℝ) + ((N : ℝ)^2 - 1) / 6 * ((L : ℝ)^2 * (29/100 / (b : ℝ)^2 * M))) *
         variance F μ := by
   let n := Normal.axis i
   obtain ⟨j, k, hij, hik, hjk, hc⟩ := cube_ordered L (32*N) F i
@@ -61,7 +62,7 @@ theorem even_comparison (hμ : IsReflectionPositiveState μ) (hm : 0 ≤ M)
       _ = L * (32*N+1) * (32*N) := by ring
       _ ≤ _ := (Nat.mul_le_mul_right (32*N) hgap).trans_eq (by ring)
   have h₂ := n.even_reflected_le_avg hμ (show 0 < 32*N by omega) (by omega) hsize hG hE
-  have h₃ := longBox_variance hμ hL hF hij hik hjk hN hc
+  have h₃ := longBox_variance hμ hL hF hsym hij hik hjk hN hc
   have hb' : n.reflectedCov μ d G ≤ _ := h₂.trans h₃
   refine ((sub_le_iff_le_add'.mp h₁).trans (add_le_add_left hb' _)).trans_eq ?_
   unfold K
@@ -70,17 +71,21 @@ theorem even_comparison (hμ : IsReflectionPositiveState μ) (hm : 0 ≤ M)
 /-- Uniform axial estimate from an input bound at distance `b`. -/
 theorem parity_comparison (hμ : IsReflectionPositiveState μ) (hm : 0 ≤ M)
     (hb : 2*r ≤ b) (hd : 6*b ≤ d) (hM : AtDistance μ r b M)
-    (hL : L = 4*(r+1)) (hN : 20 ≤ N) (hl : L * N ≤ 2*b)
-    (hgap : L * (32*N+1) ≤ 3*d) :
+    (hL : L = 4*(r+1)) (hN : 6 ≤ N) (hl : L * N ≤ 2*b)
+    (hgap : L * (32*N+1) ≤ 3*d) (hfar : 100*(r+1) ≤ d) :
     AxialBound μ r d
-      (883/50 / (N : ℝ) + ((N : ℝ)^2 - 1) / 6 * ((L : ℝ)^2 * (29/100 / (b : ℝ)^2 * M)) +
-        (1+(r : ℝ)) / d) := by
+      (101/20 / (N : ℝ) + ((N : ℝ)^2 - 1) / 6 * ((L : ℝ)^2 * (29/100 / (b : ℝ)^2 * M)) +
+        16 * ((1+(r : ℝ)) / d)) := by
   intro i F hF
   have hn : (1 : ℝ) ≤ N := by exact_mod_cast (show 1 ≤ N by omega)
   have hq : 0 ≤ (N : ℝ)^2 - 1 := by nlinarith
+  rw [show (16 : ℝ) * ((1+(r : ℝ)) / d) =
+    15 * ((1+(r : ℝ)) / d) + (1+(r : ℝ)) / d by ring, ← add_assoc]
   apply (Normal.axis i).parity_bound hμ (by positivity) (by positivity) (by omega) hF
   · intro E hE he
-    exact even_comparison hμ hm hb hd hM hE i he hL hN hl hgap
+    apply scalar_reduction hμ hfar i hE he (by positivity)
+    intro X hX hsym heX
+    exact even_comparison hμ hm hb hd hM hX i heX hsym hL hN hl hgap
   · intro O hO he
     have hs := hO.slab (Normal.axis i) (p := 2*(r+1)) (by omega)
     have hdp : 2*(2*(r+1)) ≤ d := by
