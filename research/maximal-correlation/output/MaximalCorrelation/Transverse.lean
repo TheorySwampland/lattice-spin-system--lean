@@ -1,7 +1,7 @@
 module
 
 public import MaximalCorrelation.Dimension
-public import MaximalCorrelation.SharpLag
+public import MaximalCorrelation.TightLag
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -135,13 +135,13 @@ theorem sharp_transverse (hμ : IsReflectionPositiveState μ)
     (M P : ℕ) (hM : 0 < M) (hP : 0 < P) :
     variance (incr (L • (Normal.axis i).v)
       (avg (L • (Normal.axis j).v) M (avg (L • (Normal.axis k).v) P F))) μ ≤
-      384 / ((M : ℝ) * P) * variance F μ := by
+      256 / ((M : ℝ) * P) * variance F μ := by
   let p := 2 * (r + 1)
   have hp : 2 * r ≤ p := by unfold p; omega
   have hLp : L = 2 * p := by unfold p; omega
   refine (transverse_of_diagonal hμ hp hLp hF i j k hij hik hjk M P
-    (A := 6) (B := 8) (by norm_num)
-    (fun _ _ _ hs ha => hs.oblique_gradient hμ ha hM)
+    (A := 4) (B := 8) (by norm_num)
+    (fun _ _ _ hs ha => hs.tight_oblique_gradient hμ ha hM)
     (fun _ _ hs ha => hs.final_gradient hμ ha hP)).trans_eq ?_
   norm_num
 
