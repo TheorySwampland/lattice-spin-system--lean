@@ -167,4 +167,70 @@ theorem pair_diff_le (hμ : IsReflectionPositiveState μ) (hA : A.Finite)
     (mul_nonneg ht.le (sub_nonneg.mpr (n.pair_antitone hμ hB hBs hG (Nat.le_succ j))))
     (n.pair_nonneg hμ hA hAs hF 0)
 
+/-- Pairing with a reflected observable at the matching level recovers the
+ordinary covariance, in either order. -/
+theorem pair_reflected (μ : Measure (Configuration S)) (k : ℤ) (j : ℕ)
+    (F G : Configuration S → ℝ) :
+    n.pair μ k G (fun ω => F (ω ∘ n.mirror (k - j))) j = covariance F G μ := by
+  have he : (fun ω : Configuration S => F ((ω ∘ n.mirror (k - j)) ∘ n.mirror (k - j))) = F := by
+    funext ω
+    exact congrArg F (funext fun x => congrArg ω (n.mirror_involutive _ x))
+  rw [pair, he, covariance_comm]
+
+/-- A single outward step. Reflect the lower block to a center of height
+`n.ht x + 4 * b`, and start the mirror sequence `b` levels further up than
+that reflection plane. Both initial self-pairings are then at distance at
+least `b`, and level `b` recovers precisely the original two-block pairing. -/
+theorem covariance_step_le (hμ : IsReflectionPositiveState μ) {x y : Site} {r b : ℕ} {M : ℝ}
+    (hm : 0 ≤ M) (hb : 2 * r ≤ b) (hxy : 4 * (b : ℤ) ≤ n.ht y - n.ht x)
+    (hM : ∀ x y : Site, (b : ℝ) ≤ dist x y → ∀ F H : Configuration S → ℝ,
+      IsLocalL2 μ (Metric.closedBall x r) F → IsLocalL2 μ (Metric.closedBall y r) H →
+      |covariance F H μ| ≤ M * Real.sqrt (variance F μ * variance H μ))
+    {F H : Configuration S → ℝ}
+    (hF : IsLocalL2 μ (Metric.closedBall x r) F) (hH : IsLocalL2 μ (Metric.closedBall y r) H) :
+    |covariance F (H ∘ translate n.v) μ - covariance F H μ| ≤
+      M / ((b : ℝ) + 1) * Real.sqrt (variance F μ * variance H μ) := by
+  let k : ℤ := n.ht x + 3 * b
+  let z := n.mirror (k - b) x
+  let G := fun ω : Configuration S => F (ω ∘ n.mirror (k - b))
+  have hG : IsLocalL2 μ (Metric.closedBall z r) G :=
+    (hF.pullback (n.mirror_preserving hμ (k - b))).mono
+      ((n.mirror_isometry _).mapsTo_closedBall x r).image_subset
+  have hy : k + b ≤ n.ht y := by unfold k; omega
+  have hz : k + b ≤ n.ht z := by unfold z; rw [n.ht_mirror]; unfold k; omega
+  have hs (w : Site) (hw : k + b ≤ n.ht w) : Metric.closedBall w (r : ℝ) ⊆ {u | k ≤ n.ht u} :=
+    n.closedBall_subset_upper (by exact_mod_cast (show k + 2 * (r : ℤ) ≤ n.ht w by omega))
+  have hbound (w : Site) (hw : k + b ≤ n.ht w) (X : Configuration S → ℝ)
+      (hX : IsLocalL2 μ (Metric.closedBall w r) X) :
+      n.pair μ k X X 0 ≤ M * variance X μ := by
+    have hd : (b : ℝ) ≤ dist w (n.mirror k w) := by
+      rw [n.dist_mirror, abs_sub_comm]
+      refine le_trans ?_ (le_abs_self _)
+      exact_mod_cast (show (b : ℤ) ≤ n.ht w - k by omega)
+    have hX' := (hX.pullback (n.mirror_preserving hμ k)).mono
+      ((n.mirror_isometry k).mapsTo_closedBall w r).image_subset
+    have hi := hM _ _ hd _ _ hX hX'
+    rw [(n.mirror_preserving hμ k).variance_fun_comp hX.measurable.aemeasurable,
+      Real.sqrt_mul_self (variance_nonneg X μ)] at hi
+    rw [pair, Nat.cast_zero, sub_zero]
+    exact (le_abs_self _).trans hi
+  have h := n.pair_diff_le hμ (site_closedBall_finite y r) (hs y hy)
+    (site_closedBall_finite z r) (hs z hz) hH hG b
+  have hstep : n.pair μ k H G (b + 1) = covariance F (H ∘ translate n.v) μ := by
+    rw [← n.pair_translate_left hμ k hH.memLp hG.memLp b]
+    exact n.pair_reflected μ k b F (H ∘ translate n.v)
+  have horig : n.pair μ k H G b = covariance F H μ := n.pair_reflected μ k b F H
+  rw [horig, hstep, abs_sub_comm] at h
+  refine h.trans ?_
+  rw [div_mul_eq_mul_div]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  have hself := mul_le_mul (hbound y hy H hH) (hbound z hz G hG)
+    (n.pair_nonneg hμ (site_closedBall_finite z r) (hs z hz) hG 0)
+    (mul_nonneg hm (variance_nonneg H μ))
+  have hvar : variance G μ = variance F μ :=
+    (n.mirror_preserving hμ (k - b)).variance_fun_comp hF.measurable.aemeasurable
+  rw [hvar, mul_mul_mul_comm, mul_comm (variance H μ)] at hself
+  refine (Real.sqrt_le_sqrt hself).trans_eq ?_
+  rw [Real.sqrt_mul (mul_self_nonneg M), Real.sqrt_mul_self hm]
+
 end QFTInfra.LatticeMaximalCorrelation.Normal
