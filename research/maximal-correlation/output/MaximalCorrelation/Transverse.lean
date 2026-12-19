@@ -1,7 +1,7 @@
 module
 
 public import MaximalCorrelation.Dimension
-public import MaximalCorrelation.TightLag
+public import MaximalCorrelation.FaceLag
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -39,22 +39,6 @@ private theorem shift_sum_energy (hμ : IsReflectionPositiveState μ)
     var_shift hμ x hF]
   ring
 
-/-- The sum of the two diagonal energies is the sum of the four edge
-energies minus the variance of the mixed difference. -/
-theorem var_incr_incr (hμ : IsReflectionPositiveState μ) (x y : Site) (hF : MemLp F 2 μ) :
-    variance (incr x (incr y F)) μ =
-      2 * (variance (incr x F) μ + variance (incr y F) μ) -
-        (variance (incr (x+y) F) μ + variance (incr (x-y) F) μ) := by
-  have hc : covariance (shift y F) (shift x F) μ = covariance F (shift (x-y) F) μ := by
-    rw [← cov_shift hμ y hF (mem_shift hμ _ hF), shift_shift, add_sub_cancel]
-  have hd : covariance (shift y F) (shift (x+y) F) μ = covariance F (shift x F) μ := by
-    rw [← cov_shift hμ y hF (mem_shift hμ _ hF), shift_shift, add_comm y x]
-  rw [var_incr_eq hμ x (mem_incr hμ y hF), var_incr_eq hμ _ hF, var_incr_eq hμ _ hF,
-    var_incr_eq hμ _ hF, var_incr_eq hμ _ hF, incr, shift_sub, shift_shift,
-    covariance_sub_sub (mem_shift hμ y hF) hF (mem_shift hμ (x+y) hF) (mem_shift hμ x hF),
-    hc, hd]
-  ring
-
 /-- For any three displacements, the pair of diagonals on one face is
 controlled by the four diagonals on the other two faces. -/
 theorem var_diagonal_pair (hμ : IsReflectionPositiveState μ) (x y z : Site)
@@ -80,7 +64,7 @@ end Joint
 variable [IsProbabilityMeasure μ]
 
 /-- The two averaging lengths and the two one-dimensional constants are independent. -/
-theorem transverse_of_diagonal (hμ : IsReflectionPositiveState μ)
+theorem transverse_of_face (hμ : IsReflectionPositiveState μ)
     {r p L : ℕ} (hp : 2 * r ≤ p) (hL : L = 2 * p)
     {F : Configuration S → ℝ} (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
     (i j k : Fin 3) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
@@ -89,8 +73,8 @@ theorem transverse_of_diagonal (hμ : IsReflectionPositiveState μ)
       Slab μ n p G → |n.ht a| = 2 * (p : ℤ) →
         variance (incr (p • n.v) (avg a M G)) μ ≤
           A / (M : ℝ) * variance (incr (p • n.v) G) μ)
-    (hlast : ∀ (n : Normal) (a : Site),
-      Slab μ n p F → |n.ht a| = 2 * (p : ℤ) →
+    (hlast : ∀ (n m : Normal) (a : Site),
+      Slab μ n p F → Slab μ m p F → n.ht a = 2 * (p : ℤ) → a - p • n.v = p • m.v →
         variance (incr (p • n.v) (avg a P F)) μ ≤ B / (P : ℝ) * variance F μ) :
     variance (incr (L • (Normal.axis i).v)
       (avg (L • (Normal.axis j).v) M (avg (L • (Normal.axis k).v) P F))) μ ≤
@@ -99,8 +83,25 @@ theorem transverse_of_diagonal (hμ : IsReflectionPositiveState μ)
   have hG : MemLp G 2 μ := mem_avg hμ _ _ hF.memLp
   have hdiag (d : Fin 3) (hdk : d ≠ k) {ε : ℤ} (he : ε = 1 ∨ ε = -1) :
       variance (incr (p • (Normal.diag d k hdk ε he).v) G) μ ≤
-        B / (P : ℝ) * variance F μ :=
-    hlast _ _ (hF.slab _ hp) (diagonal_step_height hdk he hL)
+        B / (P : ℝ) * variance F μ := by
+    let n := Normal.diag k d hdk.symm ε he
+    let m := Normal.diag k d hdk.symm (-ε) (by rcases he with rfl | rfl <;> simp)
+    have ha : n.ht (L • (Normal.axis k).v) = 2 * (p : ℤ) := by
+      simp [n, hL, hdk]
+    have hb : L • (Normal.axis k).v - p • n.v = p • m.v := by
+      unfold n m
+      rw [Normal.diag_v_axis, Normal.diag_v_axis, hL, mul_smul, two_nsmul,
+        neg_smul, smul_add, smul_add, smul_neg]
+      abel
+    have h := hlast n m _ (hF.slab n hp) (hF.slab m hp) ha hb
+    unfold n at h
+    rcases he with rfl | rfl
+    · rw [Normal.diag_v_axis, one_smul, add_comm (Normal.axis d).v,
+        ← one_smul ℤ (Normal.axis d).v, ← Normal.diag_v_axis k d hdk.symm 1 (.inl rfl)]
+      exact h
+    · rw [Normal.diag_v_axis, neg_one_smul, ← sub_eq_add_neg,
+        ← neg_sub (Normal.axis k).v (Normal.axis d).v, smul_neg, var_incr_neg hμ _ hG]
+      rwa [Normal.diag_v_axis, neg_one_smul, ← sub_eq_add_neg] at h
   have hfirst' {ε : ℤ} (he : ε = 1 ∨ ε = -1) :
       variance (incr (p • (Normal.diag i j hij ε he).v)
         (avg (L • (Normal.axis j).v) M G)) μ ≤
@@ -127,6 +128,26 @@ theorem transverse_of_diagonal (hμ : IsReflectionPositiveState μ)
     (by positivity))) (by norm_num : (0 : ℝ) ≤ 2)).trans_eq ?_
   ring
 
+/-- A uniform final estimate also suffices without using the second normal. -/
+theorem transverse_of_diagonal (hμ : IsReflectionPositiveState μ)
+    {r p L : ℕ} (hp : 2 * r ≤ p) (hL : L = 2 * p)
+    {F : Configuration S → ℝ} (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
+    (i j k : Fin 3) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
+    (M P : ℕ) {A B : ℝ} (hA : 0 ≤ A)
+    (hfirst : ∀ (n : Normal) (a : Site) (G : Configuration S → ℝ),
+      Slab μ n p G → |n.ht a| = 2 * (p : ℤ) →
+        variance (incr (p • n.v) (avg a M G)) μ ≤
+          A / (M : ℝ) * variance (incr (p • n.v) G) μ)
+    (hlast : ∀ (n : Normal) (a : Site),
+      Slab μ n p F → |n.ht a| = 2 * (p : ℤ) →
+        variance (incr (p • n.v) (avg a P F)) μ ≤ B / (P : ℝ) * variance F μ) :
+    variance (incr (L • (Normal.axis i).v)
+      (avg (L • (Normal.axis j).v) M (avg (L • (Normal.axis k).v) P F))) μ ≤
+      (8 * A * B) / ((M : ℝ) * P) * variance F μ := by
+  refine transverse_of_face hμ hp hL hF i j k hij hik hjk M P hA hfirst ?_
+  intro n _ a hs _ ha _
+  exact hlast n a hs (by rw [ha, abs_of_nonneg (by positivity)])
+
 /-- The transverse gradient estimate on a rectangular grid. -/
 theorem sharp_transverse (hμ : IsReflectionPositiveState μ)
     {r L : ℕ} (hL : L = 4 * (r + 1))
@@ -143,6 +164,24 @@ theorem sharp_transverse (hμ : IsReflectionPositiveState μ)
     (A := 4) (B := 8) (by norm_num)
     (fun _ _ _ hs ha => hs.tight_oblique_gradient hμ ha hM)
     (fun _ _ hs ha => hs.final_gradient hμ ha hP)).trans_eq ?_
+  norm_num
+
+/-- The sharper first lag is available on both faces of the transverse grid. -/
+theorem sharp_transverse_224 (hμ : IsReflectionPositiveState μ)
+    {r L : ℕ} (hL : L = 4 * (r + 1))
+    {F : Configuration S → ℝ} (hF : IsLocalL2 μ (Metric.closedBall 0 r) F)
+    (i j k : Fin 3) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
+    (M P : ℕ) (hM : 0 < M) (hP : 0 < P) :
+    variance (incr (L • (Normal.axis i).v)
+      (avg (L • (Normal.axis j).v) M (avg (L • (Normal.axis k).v) P F))) μ ≤
+      224 / ((M : ℝ) * P) * variance F μ := by
+  let p := 2 * (r + 1)
+  have hp : 2 * r ≤ p := by unfold p; omega
+  have hLp : L = 2 * p := by unfold p; omega
+  refine (transverse_of_face hμ hp hLp hF i j k hij hik hjk M P
+    (A := 4) (B := 7) (by norm_num)
+    (fun _ _ _ hs ha => hs.tight_oblique_gradient hμ ha hM)
+    (fun _ _ _ hs ht ha hm => hs.grid_gradient hμ ht ha hm hP)).trans_eq ?_
   norm_num
 
 end QFTInfra.LatticeMaximalCorrelation
