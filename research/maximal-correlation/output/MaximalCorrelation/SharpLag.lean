@@ -172,7 +172,7 @@ theorem var_avg_skip_one (hμ : IsReflectionPositiveState μ) (a : Site)
 
 /-- If every positive lag is nonpositive then twice the magnitude of the
 first one cannot exceed the diagonal. Test the covariance on long lines. -/
-private theorem nonpos_lag_bound (hμ : IsReflectionPositiveState μ) (a : Site)
+theorem nonpos_lag_bound (hμ : IsReflectionPositiveState μ) (a : Site)
     {H : Configuration S → ℝ} (hH : MemLp H 2 μ)
     (hn : ∀ m : ℕ, covariance H (shift ((m + 1) • a) H) μ ≤ 0) :
     0 ≤ variance H μ + 2 * covariance H (shift a H) μ := by
@@ -221,7 +221,7 @@ private theorem nonpos_lag_bound (hμ : IsReflectionPositiveState μ) (a : Site)
 
 /-- The normal autocovariance of the unnormalized odd part is the
 difference of the ordinary and reflected pairings. -/
-private theorem odd_cov_eq (n : Normal) (hμ : IsReflectionPositiveState μ)
+theorem odd_cov_eq (n : Normal) (hμ : IsReflectionPositiveState μ)
     (hF : MemLp F 2 μ) (k : ℤ) :
     covariance (F - n.reflect 0 F) (shift (k • n.v) (F - n.reflect 0 F)) μ =
       2 * covariance F (shift (k • n.v) F) μ -
