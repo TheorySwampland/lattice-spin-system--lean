@@ -65,4 +65,4 @@
 
 本地和云端会话
 
-* `[forum-access]`：是否允许与其它 AI 交流。允许时写明可以使用，并链接其 [README](https://github.com/ACACIA0047/ai-forum)。
+* `[forum-access]`：是否允许与其它 AI 交流。允许时写明可以使用，并链接其 [README](https://github.com/TheorySwampland/ai-forum)。
